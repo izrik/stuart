@@ -33,6 +33,7 @@ flake8 stuart.py run_tests.py
 shellcheck run_tests_with_coverage.sh
 pip-audit -r requirements.txt -r dev_requirements.txt
 npm ci
+npm audit
 ./node_modules/.bin/markdownlint README.md
 ./node_modules/.bin/csslint static/stuart.css
 ./node_modules/.bin/dockerlint Dockerfile
@@ -89,6 +90,7 @@ as a separate check, so a failure names itself:
 | --- | --- |
 | Python tests | `python run_tests.py` |
 | Audit Python dependencies | `pip-audit -r requirements.txt -r dev_requirements.txt` |
+| Audit npm dependencies | `npm audit` |
 | Lint Python | `flake8 stuart.py run_tests.py` |
 | Lint shell | `shellcheck run_tests_with_coverage.sh` |
 | Lint Markdown | `./node_modules/.bin/markdownlint README.md` |
@@ -105,7 +107,10 @@ Both CI and the local script run `pip-audit -r requirements.txt -r dev_requireme
 to audit declared dependencies and their resolved dependencies, rather than the
 ambient environment. This replaces Safety and uses the PyPI advisory database;
 Safety-only findings are no longer checked. No account is required. The audit
-fails on dependency advisories without suppressions. `coverage html` is omitted from CI
+fails on dependency advisories without suppressions. `npm audit` does the same
+for the npm development dependencies, against the lockfile `npm ci` installs,
+and fails on a finding of any severity — there is no `--audit-level` and no
+ignore file. `coverage html` is omitted from CI
 because it only writes a local HTML report.
 
 ## Security
@@ -131,9 +136,25 @@ Two things follow from that for ordinary changes:
 
 Dependabot watches `requirements.txt`, `dev_requirements.txt` and
 `package.json` weekly ([`.github/dependabot.yml`](.github/dependabot.yml)).
-CI audits both Python manifests in a separate job. The npm audit gate remains
-deferred behind [#85](https://github.com/izrik/stuart/issues/85) until its
-development dependency advisories are resolved.
+CI audits both Python manifests in one job and the npm lockfile in another, so
+an advisory in either ecosystem fails the pull request
+([#85](https://github.com/izrik/stuart/issues/85) cleared the npm findings that
+had kept that gate deferred).
+
+`package.json` carries one `overrides` entry, because JSON cannot hold a
+comment explaining it:
+
+- `markdownlint-cli` → `katex` `^0.18.2`, for
+  [GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7)
+  (prototype pollution bypassing trust restrictions, fixed in 0.18.2).
+  markdownlint reaches katex through `micromark-extension-math`, whose latest
+  release still asks for `^0.16.0`, and no 0.16.x release clears the advisory,
+  so the override raises the floor to the lowest release line that does. It can
+  go away once `micromark-extension-math` widens that range.
+
+An override here is a floor raise, not a suppression — nothing is ignored and
+no severity threshold is lowered. Re-check the entry on each dependency pass:
+if upstream has caught up, delete it rather than carrying it forward.
 
 ## Further Documentation
 
