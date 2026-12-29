@@ -44,8 +44,16 @@ release.
   ([#84](https://github.com/izrik/stuart/issues/84)). A separate job runs
   `pip-audit -r requirements.txt -r dev_requirements.txt`, matching the
   local check script and failing on published advisories without
-  suppressions. The npm gate is deferred until the development dependency
-  findings in [#85](https://github.com/izrik/stuart/issues/85) are resolved.
+  suppressions. The npm gate followed in
+  [#85](https://github.com/izrik/stuart/issues/85), once the development
+  dependency findings it records were resolved.
+
+- **npm dependency audit in CI**
+  ([#85](https://github.com/izrik/stuart/issues/85)). A separate job installs
+  the lockfile with `npm ci` and runs `npm audit`, which fails on a finding of
+  any severity; `run_tests_with_coverage.sh` runs it too, so the local script
+  still covers every CI check. Both ecosystems the repository declares are now
+  gated on published advisories.
 
 - **A security policy**
   ([#52](https://github.com/izrik/stuart/issues/52)).
@@ -173,6 +181,20 @@ release.
   3.0.x release clears the advisories; that entry can go away when
   markdownlint-cli is bumped
   ([#59](https://github.com/izrik/stuart/issues/59)).
+
+- **The npm lint tooling's advisories cleared**
+  ([#85](https://github.com/izrik/stuart/issues/85)). markdownlint-cli 0.50.0
+  to 0.50.1, which asks for `minimatch` `~11.0.9` instead of `~10.2.6` and so
+  clears
+  [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) and
+  [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)
+  without the breaking downgrade `npm audit fix --force` proposed. A narrow
+  `overrides` entry raises `katex` to `^0.18.2` for
+  [GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7),
+  which no 0.16.x release fixes. The `markdown-it` and `run-con` overrides left
+  by [#59](https://github.com/izrik/stuart/issues/59) are gone: markdownlint-cli
+  now asks for versions above the floors they were raising, so they only held
+  those packages back. All development-only; `npm audit` reports no findings.
 
 - **The advisories that remain are recorded next to the pins they belong
   to** ([#53](https://github.com/izrik/stuart/issues/53)). The `Flask`,
